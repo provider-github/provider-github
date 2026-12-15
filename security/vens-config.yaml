@@ -6,6 +6,10 @@
 # Customize the values below for your provider. See:
 # https://venslabs.github.io/vens/guides/configuration/
 
+# vens v0.7.0 reads schema 2 only. Migration notes:
+# https://venslabs.github.io/vens/reference/config-schema/#migrating
+schema_version: 2
+
 project:
   name: "provider-github"
   description: "Crossplane provider managing GitHub organization, team, repository and webhook resources through the GitHub REST API"
@@ -38,6 +42,9 @@ context:
   # medium   = supports business operations
   # high     = core infrastructure
   # critical = revenue-critical, SLA-bound
+  #
+  # Since vens v0.7.0 this declares the worst financial and reputation damage
+  # an exploit of this provider could cost. Please double-check it.
   business_criticality: "high"
 
   # Compliance frameworks that apply
@@ -51,6 +58,29 @@ context:
   # Security controls already in place
   controls:
     waf: false
-    network_segmentation: true    # k8s namespace isolation
+    segmentation: true    # k8s namespace isolation (the old key network_segmentation was never read)
     # mfa: true
     # encryption_at_rest: true
+
+  # New in schema 2. Left out, vens rates them at their worst case and warns.
+  # Please declare what holds for this provider. See
+  # https://venslabs.github.io/vens/reference/config-schema/
+  #
+  # Does the controller accept connections others open (metrics, health,
+  # webhooks)? present or absent.
+  # listener: "present"
+  #
+  # How many people's personal data it can read (org members, team
+  # membership): none, one_individual, hundreds, thousands or millions.
+  # Declaring it moves every rating to the business impact.
+  # data_subjects: "hundreds"
+  #
+  # Where an attack attempt would be recorded, and whether anyone reviews it:
+  # not_logged, logged, logged_and_reviewed or active_in_application.
+  # detection:
+  #   network: "not_logged"
+  #   host: "not_logged"
+  #   application: "logged"
+  #
+  # What records the requests it receives: none, per_request or per_individual.
+  # traceability: "none"
