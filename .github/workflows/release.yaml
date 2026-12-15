@@ -142,7 +142,7 @@ jobs:
         env:
           GOVULNCHECK_VERSION: v1.6.0
           CYCLONEDX_GOMOD_VERSION: v1.10.0
-          VENS_VERSION: v0.4.0
+          VENS_VERSION: v0.7.0
           GRYPE_VERSION: v0.116.1
         run: |
           set -euo pipefail
@@ -359,12 +359,10 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           # Pinned deliberately, like every other tool version in this
-          # workflow. Unset, vens falls back to its linked LLM library's
-          # default -- for the pinned v0.4.0 that is a 2024-era model which
-          # rejects `response_format: json_schema`, so this step 400s the
-          # first time there is actually a finding to score. The model
-          # decides the scores in the VEX that gets cosign-attested below,
-          # so it is the last thing that should resolve at run time. A
+          # workflow. Since v0.7.0 the model only answers closed questions
+          # and vens computes the OWASP rating, but those answers still move
+          # the scores in the VEX that gets cosign-attested below, so the
+          # model is the last thing that should resolve at run time. A
           # literal, not a secret: a model name is not a credential, and a
           # pin nobody can read in the diff is not a pin.
           OPENAI_MODEL: gpt-5.4-mini
@@ -787,9 +785,9 @@ jobs:
       - name: Attest risk-scored VEX to xpkg Image (CycloneDX VEX)
         run: cosign attest --yes --predicate risk-scored.vex.json --type https://cyclonedx.org/vex "$PUBLISHED_IMAGE"
 
-      # Every risk score in risk-scored.vex.json derives from the three
-      # assumptions vens-config.yaml declares (exposure, data sensitivity,
-      # network segmentation). Attesting it as its own predicate lets a
+      # Every risk score in risk-scored.vex.json derives from what
+      # vens-config.yaml declares (exposure, data sensitivity, business
+      # criticality, controls). Attesting it as its own predicate lets a
       # customer under different conditions see that those scores do not
       # apply to them, rather than reading them as universal. Its own
       # predicate type -- distinct from all five other attestations here --
